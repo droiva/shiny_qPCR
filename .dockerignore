@@ -1,0 +1,10 @@
+.git
+.github
+.Rproj.user
+.Rhistory
+.RData
+*.Rproj
+tests
+Wiki_images
+README.md
+LICENSE
