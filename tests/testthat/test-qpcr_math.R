@@ -255,3 +255,35 @@ test_that("publication and interactive plots render cleanly across all layout/ge
   expect_s3_class(p_endo, "plotly")
   expect_s3_class(p_out, "plotly")
 })
+
+test_that("n=1 biological replicate per group skips stats cleanly and still plots", {
+  summary_ct <- tibble(
+    Sample = rep(c("S1", "S2", "S3"), each = 2),
+    Detector = rep(c("Actb", "GeneA"), times = 3),
+    avgCt = c(16.0, 20.0, 16.2, 19.0, 16.1, 21.0),
+    sdCt = 0.05,
+    n_reps = 3L,
+    n_discarded = 0L,
+    initial_sd = 0.05
+  )
+  design <- tibble(
+    Sample = c("S1", "S2", "S3"),
+    Group = c("Ctrl", "Trt1", "Trt2")
+  )
+
+  expr <- compute_expression(summary_ct, design, endo_genes = "Actb", control_group = "Ctrl")
+  stats <- run_qpcr_stats(expr$sample_data, design_mode = "one_way", parametric = TRUE)
+
+  expect_equal(nrow(stats$omnibus), 0L)
+  expect_equal(nrow(stats$pairwise), 0L)
+  expect_true(grepl("at least 2 groups with >= 2 biological replicates", stats$test_label))
+
+  p <- plot_expression_pub(
+    group_summary = expr$group_summary,
+    sample_data = expr$sample_data,
+    pairwise_stats = stats$pairwise,
+    control_group = "Ctrl"
+  )
+  expect_s3_class(p, "ggplot")
+  expect_no_error(ggplot2::ggplot_build(p))
+})

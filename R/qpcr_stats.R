@@ -128,6 +128,22 @@ run_qpcr_stats <- function(sample_data,
     ))
   }
 
+  has_enough_reps <- valid_df %>%
+    dplyr::count(.data$Detector, .data$Group) %>%
+    dplyr::group_by(.data$Detector) %>%
+    dplyr::summarise(ok_groups = sum(.data$n >= 2L), .groups = "drop") %>%
+    dplyr::filter(.data$ok_groups >= 2L) %>%
+    nrow() > 0L
+
+  if (!has_enough_reps) {
+    return(list(
+      omnibus = empty_omnibus,
+      pairwise = empty_pairwise,
+      normality = normality_tbl,
+      test_label = "Statistical testing skipped: at least 2 groups with >= 2 biological replicates are required"
+    ))
+  }
+
   can_two_way <- design_mode == "two_way" &&
     !is.null(factor1) && !is.null(factor2) &&
     nzchar(factor1) && nzchar(factor2) &&
@@ -149,9 +165,9 @@ run_qpcr_stats <- function(sample_data,
     grps <- levels(sub$Group)
     if (length(grps) < 2L) next
 
-    # Ensure at least 2 groups have >= 2 observations or sufficient df for tests
+    # Ensure at least 2 groups have >= 2 biological replicates
     grp_counts <- table(sub$Group)
-    if (sum(grp_counts >= 2L) < 2L && nrow(sub) < 3L) next
+    if (sum(grp_counts >= 2L) < 2L) next
     n_groups_observed <- c(n_groups_observed, length(grps))
 
     if (design_mode == "two_way") {
