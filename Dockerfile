@@ -12,12 +12,13 @@ RUN apt-get update -y && apt-get install -y --no-install-recommends \
     libcairo2-dev \
     libpng-dev \
     libicu-dev \
+    libuv1-dev \
     && rm -rf /var/lib/apt/lists/*
 
-# Install required CRAN packages and fail the build if any are missing
+# Install required CRAN packages (using rocker's default P3M repo) and fail if any are missing
 RUN Rscript -e ' \
     pkgs <- c("shiny", "bslib", "dplyr", "tidyr", "readr", "readxl", "ggplot2", "plotly", "broom", "DT", "openxlsx"); \
-    install.packages(pkgs, repos = "https://cloud.r-project.org", Ncpus = parallel::detectCores()); \
+    install.packages(pkgs, Ncpus = parallel::detectCores()); \
     missing <- setdiff(pkgs, rownames(installed.packages())); \
     if (length(missing) > 0) stop("Failed to install packages: ", paste(missing, collapse = ", ")) \
 '
